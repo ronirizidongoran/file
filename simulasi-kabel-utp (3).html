@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Praktik Kabel UTP: Kupas, Crimp RJ45, Uji LAN Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafaf9; --fg:#1c1917; --muted:#57534e; --accent:#b45309; --accent-soft:#fef3c7;
+  --border:#d6d3d1; --panel:#ffffff; --ok:#15803d; --ok-soft:#dcfce7; --bad:#b91c1c; --bad-soft:#fee2e2;
+  --sans:"Plus Jakarta Sans","Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 var(--sans);padding:clamp(14px,3vw,32px)}
+main{max-width:860px;margin:0 auto}
+h1{font-size:clamp(26px,6vw,42px);line-height:1.08;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
+.lead{color:var(--muted);margin:0 0 20px;max-width:60ch}
+h2{font-size:20px;font-weight:800;margin:0 0 4px}
+ol.steps{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+ol.steps button{font:600 13px var(--sans);border:1px solid var(--border);background:var(--panel);color:var(--fg);padding:7px 11px;border-radius:6px;cursor:pointer}
+ol.steps button .n{font-family:var(--mono);margin-right:6px;color:var(--muted)}
+ol.steps button.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 -3px 0 var(--accent)}
+ol.steps button.done .n::after{content:" ✓";color:var(--ok)}
+ol.steps button:disabled{opacity:.55;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:clamp(14px,3vw,24px)}
+.panel>p.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.item{border:2px solid var(--border);background:var(--bg);border-radius:8px;padding:10px 6px;font:600 13px var(--sans);color:var(--fg);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.item svg{width:44px;height:44px}
+.item[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.item:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{font:700 14px var(--sans);border:1px solid var(--fg);background:var(--fg);color:#fff;padding:9px 16px;border-radius:6px;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--fg)}
+.btn.go{background:var(--accent);border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.msg{margin:12px 0 0;padding:9px 12px;border-radius:6px;border-left:4px solid var(--border);background:var(--bg);min-height:1.5em;font-size:14px}
+.msg.ok{background:var(--ok-soft);border-color:var(--ok);color:#14532d}
+.msg.bad{background:var(--bad-soft);border-color:var(--bad);color:#7f1d1d}
+svg.stage{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--border);border-radius:8px}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+label.sl{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;flex:1;min-width:200px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.mono{font-family:var(--mono)}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.wb{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--bg);border-radius:6px;padding:7px 8px;font:600 12px var(--sans);cursor:pointer;text-align:left}
+.wb:disabled{opacity:.3;cursor:default}
+.sw{width:30px;height:12px;border-radius:3px;border:1px solid #475569;flex:none}
+details{margin:8px 0;font-size:13px}
+summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;font-family:var(--mono);font-size:12px;margin-top:6px}
+td,th{border:1px solid var(--border);padding:3px 8px;text-align:left}
+tr:nth-child(even) td{background:var(--bg)}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* tester */
+.tester{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.unit{background:#e7e5e4;border:2px solid #78716c;border-radius:10px;padding:12px}
+.unit h3{margin:0 0 8px;font:700 12px var(--mono);letter-spacing:.08em;color:var(--muted)}
+.leds{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.led{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px var(--mono)}
+.led i{width:22px;height:22px;border-radius:50%;background:#44403c;border:2px solid #292524;transition:all .12s}
+.led.on i{background:#22c55e;border-color:#15803d;box-shadow:0 0 0 3px rgba(34,197,94,.35),0 0 14px #22c55e}
+.led.on b{color:var(--ok)}
+.led b{font-weight:700}
+.pw{display:inline-flex;align-items:center;gap:8px;font:700 12px var(--mono)}
+.jack{height:14px;border-radius:3px;background:#1c1917;margin-top:10px;position:relative}
+.jack.plugged::after{content:"RJ45 terpasang";position:absolute;right:6px;top:-1px;font:600 10px var(--mono);color:#a8a29e}
+.result{display:none;margin-top:12px;padding:12px;border:2px solid var(--ok);background:var(--ok-soft);border-radius:8px;font-weight:600}
+.result.show{display:block}
+.bench{border:2px dashed var(--muted);border-radius:8px;padding:14px;min-height:58px;font-size:14px;background:var(--bg)}
+.bench.over{background:var(--accent-soft);border-color:var(--accent);border-style:solid}
+.item,.wb{touch-action:none;user-select:none;-webkit-user-select:none}
+.hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 14px;font:600 13px var(--mono)}
+.hud .pg{flex:1;min-width:140px;height:10px;background:var(--border);border-radius:5px;overflow:hidden}
+.hud .pg span{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.bar{flex:1;min-width:140px;height:12px;background:var(--border);border-radius:6px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--ok)}
+.wb.hint{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,83,9,.35);animation:pl .5s 4}
+@keyframes pl{50%{transform:scale(1.06)}}
+.item{transition:transform .12s}.item:active{transform:scale(.95)}
+.item[aria-pressed=true]{transform:translateY(-3px)}
+svg.drag{touch-action:none;cursor:ew-resize}
+#score{margin-top:8px;font:600 14px var(--mono)}
+#stars{font-size:28px;letter-spacing:4px;color:var(--accent)}
+.cf{position:fixed;top:-12px;width:9px;height:14px;z-index:9;pointer-events:none;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.8}}
+#hold{touch-action:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Praktik Kabel UTP,<br>dari gulungan sampai lampu hijau</h1>
+<p class="lead">Latihan 6 langkah: ambil perlengkapan, kupas, susun kabel, masukkan ke RJ45, jepit, lalu uji dengan LAN tester. Ukuran dan teori lengkap ada di file terpisah <b>panduan-praktik-kabel-utp.html</b>; buka dulu sebelum berlatih. Tombol Petunjuk di langkah 3 mengurangi skor.</p>
+
+<ol class="steps" id="stepper">
+  <li><button type="button"><span class="n">1</span>Ambil</button></li>
+  <li><button type="button" disabled><span class="n">2</span>Kupas</button></li>
+  <li><button type="button" disabled><span class="n">3</span>Susun</button></li>
+  <li><button type="button" disabled><span class="n">4</span>Masukkan</button></li>
+  <li><button type="button" disabled><span class="n">5</span>Crimp</button></li>
+  <li><button type="button" disabled><span class="n">6</span>Uji</button></li>
+</ol>
+
+<div class="hud" aria-label="Papan skor"><div class="pg" aria-hidden="true"><span id="pgBar"></span></div><span id="hudSteps">Langkah 0/6</span><span id="hudErr">Salah: 0</span><span id="hudHint">Petunjuk: 0</span></div>
+
+<!-- 1 AMBIL -->
+<section class="panel" data-i="0">
+  <h2>1. Ambil kabel dan perlengkapan</h2>
+  <p class="sub"><b>Seret</b> (atau klik) semua yang dibutuhkan untuk membuat kabel LAN straight ke meja kerja, lalu klik "Ambil perlengkapan".</p>
+  <div class="grid" id="items">
+    <button type="button" class="item" data-ok="1" aria-pressed="false"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="#2f6fd0" stroke-width="5"/><circle cx="24" cy="24" r="9" fill="none" stroke="#f08a24" stroke-width="5"/></svg>Kabel UTP Cat5e/Cat6</button>
+    <button type="button" class="item" data-ok="1" aria-pressed="false"><svg viewBox="0 0 48 48"><rect x="9" y="14" width="30" height="22" rx="2" fill="#e7eef5" stroke="#475569" stroke-width="2"/><path d="M14 14v9M19 14v9M24 14v9M29 14v9M34 14v9" stroke="#c8962b" stroke-width="2.5"/></svg>Konektor RJ45</button>
+    <button type="button" class="item" data-ok="1" aria-pressed="false"><svg viewBox="0 0 48 48"><path d="M10 42l12-22M38 42L26 20" stroke="#44403c" stroke-width="6" stroke-linecap="round"/><rect x="17" y="8" width="14" height="13" rx="2" fill="#a8a29e" stroke="#44403c" stroke-width="2"/></svg>Crimping tool + pengupas</button>
+    <button type="button" class="item" data-ok="1" aria-pressed="false"><svg viewBox="0 0 48 48"><rect x="5" y="12" width="38" height="24" rx="4" fill="#d6d3d1" stroke="#44403c" stroke-width="2"/><circle cx="14" cy="24" r="3" fill="#22c55e"/><circle cx="24" cy="24" r="3" fill="#22c55e"/><circle cx="34" cy="24" r="3" fill="#22c55e"/></svg>LAN tester</button>
+  </div>
+  <div id="bench" class="bench"><b>Meja kerja:</b> <span id="benchList">kosong, seret perlengkapan ke sini</span></div>
+  <div class="row"><button type="button" class="btn go" id="takeBtn">Ambil perlengkapan</button><button type="button" class="btn alt next" disabled>Lanjut ke Kupas →</button></div>
+  <p class="msg" role="status" aria-live="polite"></p>
+</section>
+
+<!-- 2 KUPAS -->
+<section class="panel" data-i="1" hidden>
+  <h2>2. Kupas selubung kabel</h2>
+  <p class="sub"><b>Seret pengupas (lingkaran oranye) ke kiri</b> pada gambar kabel, atau pakai slider, lalu klik "Kupas!".</p>
+  <svg class="stage drag" viewBox="0 0 600 170" id="svgStrip" role="img" aria-label="Kabel UTP yang sedang dikupas">
+    <g id="stripWires"></g>
+    <rect id="jacket" x="20" y="48" width="440" height="74" rx="6" fill="#bfd3e6" stroke="#475569" stroke-width="2"/>
+    <line id="blade" x1="460" y1="30" x2="460" y2="140" stroke="#b45309" stroke-width="3"/>
+    <circle id="knob" cx="460" cy="85" r="13" fill="#b45309" stroke="#fff" stroke-width="3"/>
+    <g id="tick" fill="none" stroke="#a8a29e"></g>
+    <text x="20" y="162">selubung</text><text x="420" y="162">ujung kabel</text>
+  </svg>
+  <div class="row"><label class="sl">Panjang kupasan: <span class="mono" id="stripVal">0 mm</span>
+    <input type="range" id="strip" min="0" max="60" value="0" aria-label="Panjang kupasan dalam milimeter"></label>
+    <button type="button" class="btn go" id="stripBtn">Kupas!</button></div>
+  <div class="row"><button type="button" class="btn alt next" disabled>Lanjut ke Susun →</button></div>
+  <p class="msg" role="status" aria-live="polite"></p>
+</section>
+
+<!-- 3 SUSUN -->
+<section class="panel" data-i="2" hidden>
+  <h2>3. Urai dan susun kawat (T568B)</h2>
+  <p class="sub"><b>Seret kawat</b> dari bawah ke slot pin pada gambar (atau klik), satu per satu sesuai urutan pin 1 sampai 8. Kedua ujung memakai urutan sama = kabel <b>straight</b>.</p>
+  <details><summary>Lihat tabel T568B</summary>
+    <table><tr><th>Pin</th><th>Warna</th></tr>
+    <tr><td>1</td><td>Putih-Oranye</td></tr><tr><td>2</td><td>Oranye</td></tr><tr><td>3</td><td>Putih-Hijau</td></tr><tr><td>4</td><td>Biru</td></tr>
+    <tr><td>5</td><td>Putih-Biru</td></tr><tr><td>6</td><td>Hijau</td></tr><tr><td>7</td><td>Putih-Cokelat</td></tr><tr><td>8</td><td>Cokelat</td></tr></table></details>
+  <svg class="stage" viewBox="0 0 620 170" id="svgArr" role="img" aria-label="Slot kawat pin 1 sampai 8"></svg>
+  <div class="tray" id="tray"></div>
+  <div class="row"><button type="button" class="btn alt" id="arrReset">Ulangi susunan</button><button type="button" class="btn alt" id="hintBtn">💡 Petunjuk</button><button type="button" class="btn alt next" disabled>Lanjut ke Masukkan →</button></div>
+  <p class="msg" role="status" aria-live="polite"></p>
+</section>
+
+<!-- 4 MASUKKAN -->
+<section class="panel" data-i="3" hidden>
+  <h2>4. Potong rata, lalu masukkan ke RJ45</h2>
+  <p class="sub">Ujung kawat belum rata. Potong dulu, lalu <b>seret kabel ke kanan</b> (atau pakai slider) sampai semua kawat menyentuh ujung plug.</p>
+  <svg class="stage drag" viewBox="0 0 600 190" id="svgIns" role="img" aria-label="Memasukkan kawat ke konektor RJ45"></svg>
+  <div class="row"><button type="button" class="btn go" id="cutBtn">✂ Potong rata</button>
+    <label class="sl">Dorong kabel ke dalam RJ45
+      <input type="range" id="push" min="0" max="100" value="0" disabled aria-label="Dorong kabel ke RJ45"></label></div>
+  <div class="row"><button type="button" class="btn alt next" disabled>Lanjut ke Crimp →</button></div>
+  <p class="msg" role="status" aria-live="polite"></p>
+</section>
+
+<!-- 5 CRIMP -->
+<section class="panel" data-i="4" hidden>
+  <h2>5. Jepit dengan crimping tool</h2>
+  <p class="sub">Masukkan RJ45 ke slot crimper, lalu <b>tekan dan tahan tombol</b> sampai bar penuh dan berbunyi klik. Pin emas akan menembus isolasi kawat.</p>
+  <svg class="stage" viewBox="0 0 600 190" id="svgCrimp" role="img" aria-label="Penjepitan RJ45">
+    <g id="jaw" style="transition:transform .5s">
+      <rect x="150" y="2" width="300" height="46" rx="6" fill="#a8a29e" stroke="#44403c" stroke-width="2"/>
+      <rect x="260" y="-30" width="80" height="36" fill="#78716c"/>
+      <text x="228" y="30" style="fill:#1c1917">crimping tool</text>
+    </g>
+    <rect x="170" y="86" width="250" height="64" rx="6" fill="rgba(148,163,184,.25)" stroke="#64748b" stroke-width="2"/>
+    <rect x="30" y="100" width="150" height="36" rx="6" fill="#bfd3e6" stroke="#475569" stroke-width="2"/>
+    <g id="pins"></g>
+    <text id="clickTxt" x="440" y="70" style="fill:#15803d;font-weight:700;font-size:16px" opacity="0">KLIK!</text>
+    <text x="30" y="170">kabel</text><text x="170" y="170">plug RJ45</text>
+  </svg>
+  <div class="row"><button type="button" class="btn go" id="crimpBtn">✊ Tahan untuk menjepit</button><div class="bar" aria-hidden="true"><span id="holdBar"></span></div><button type="button" class="btn alt next" disabled>Lanjut ke Uji →</button></div>
+  <p class="msg" role="status" aria-live="polite"></p>
+</section>
+
+<!-- 6 UJI -->
+<section class="panel" data-i="5" hidden>
+  <h2>6. Uji dengan LAN tester</h2>
+  <p class="sub">Colokkan ujung A ke unit Master dan ujung B ke unit Remote, lalu nyalakan tester.</p>
+  <div class="row"><button type="button" class="btn alt" id="plugBtn">1. Colokkan kabel</button><button type="button" class="btn alt" id="powerBtn" disabled>2. Nyalakan tester</button><button type="button" class="btn alt" id="faultBtn" disabled>Demo kabel putus (pin 4)</button><button type="button" class="btn alt" id="muteBtn">🔊 Suara nyala</button></div>
+  <div class="tester">
+    <div class="unit"><h3>MASTER (ujung A)</h3><div class="leds" id="ledM"></div><div class="jack" id="jackM"></div></div>
+    <div class="unit"><h3>REMOTE (ujung B)</h3><div class="leds" id="ledR"></div><div class="jack" id="jackR"></div></div>
+  </div>
+  <p class="pw">Daya: <span id="pwTxt">OFF</span></p>
+  <div class="result" id="result" role="status">✔ LULUS. Lampu 1 sampai 8 menyala hijau berurutan di kedua unit. Kabel straight T568B ini baik: tidak ada putus, tertukar, atau korslet.<div id="stars" aria-label="Bintang"></div><div id="score"></div></div>
+  <p class="msg" role="status" aria-live="polite" id="testMsg"></p>
+  <div class="row"><button type="button" class="btn alt" id="again">Ulangi simulasi dari awal</button></div>
+</section>
+</main>
+
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+const panels=$$('.panel'), stepBtns=$$('#stepper button');
+let cur=0,max=0;
+function show(n){cur=n;panels.forEach((p,i)=>p.hidden=i!==n);
+  stepBtns.forEach((b,i)=>{b.disabled=i>max;b.classList.toggle('on',i===n);b.classList.toggle('done',i<max)});
+  if(n===5)initTest();}
+stepBtns.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+let mist=0,hints=0,lastMsg='',won=false;
+function hud(){$('#hudErr').textContent='Salah: '+mist;$('#hudHint').textContent='Petunjuk: '+hints;
+  const d=Math.min(max,6);$('#hudSteps').textContent='Langkah '+d+'/6';$('#pgBar').style.width=(d/6*100)+'%';}
+function finish(i){if(max<i+1)sndGood2();max=Math.max(max,i+1);hud();const nb=$('.next',panels[i]);if(nb)nb.disabled=false;stepBtns.forEach((b,k)=>{b.disabled=k>max;b.classList.toggle('done',k<max)});}
+$$('.next').forEach(b=>b.addEventListener('click',()=>show(cur+1)));
+function say(i,t,k){const m=$('.msg',panels[i]);m.textContent=t;m.className='msg'+(k?' '+k:'');
+  if(k==='bad'){mist++;hud();sndBad();}else if(k==='ok'&&t!==lastMsg){sndPop();}
+  lastMsg=t;}
+function sndPop(){tone(660,0,.08,'sine',.12);tone(880,.07,.1,'sine',.12);}
+function sndBad(){tone(160,0,.22,'sawtooth',.12);}
+function sndGood2(){[392,523,659].forEach((f,k)=>tone(f,k*.09,.2,'triangle',.14));}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=['#b45309','#15803d','#2f6fd0','#f08a24','#8a5a3b'];
+  for(let i=0;i<60;i++){const d=document.createElement('i');d.className='cf';d.style.left=Math.random()*100+'vw';
+    d.style.background=c[i%5];d.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3200);}}
+
+/* wires */
+const W=[
+ {n:'Putih-Oranye',c:'#f08a24',s:1},{n:'Oranye',c:'#f08a24',s:0},
+ {n:'Putih-Hijau',c:'#2e9e4f',s:1},{n:'Biru',c:'#2f6fd0',s:0},
+ {n:'Putih-Biru',c:'#2f6fd0',s:1},{n:'Hijau',c:'#2e9e4f',s:0},
+ {n:'Putih-Cokelat',c:'#8a5a3b',s:1},{n:'Cokelat',c:'#8a5a3b',s:0}];
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function wire(g,d,w,ow,bw){ // d = path
+  el('path',{d,fill:'none',stroke:'#475569','stroke-width':ow,'stroke-linecap':'round'},g);
+  el('path',{d,fill:'none',stroke:w.s?'#fff':w.c,'stroke-width':bw,'stroke-linecap':'round'},g);
+  if(w.s)el('path',{d,fill:'none',stroke:w.c,'stroke-width':bw,'stroke-dasharray':'5 6','stroke-linecap':'butt'},g);
+}
+
+/* 1 */
+let suppress=false;
+function dragify(node,o){
+  node.addEventListener('pointerdown',e=>{
+    if(node.disabled||e.button>0)return;
+    const sx=e.clientX,sy=e.clientY;let g=null;
+    const mv=ev=>{
+      if(!g&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){g=node.cloneNode(true);
+        g.style.cssText='position:fixed;margin:0;pointer-events:none;z-index:20;opacity:.92;width:'+node.offsetWidth+'px;transform:rotate(-4deg);box-shadow:0 8px 20px rgba(0,0,0,.25)';
+        document.body.appendChild(g);node.style.opacity='.4';tone(500,0,.05,'sine',.06);}
+      if(g){g.style.left=(ev.clientX-node.offsetWidth/2)+'px';g.style.top=(ev.clientY-20)+'px';if(o.move)o.move(ev);}
+    };
+    const up=ev=>{
+      removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      if(g){g.remove();node.style.opacity='';suppress=true;setTimeout(()=>suppress=false,80);if(o.drop&&ev.type==='pointerup')o.drop(ev);if(o.end)o.end();}
+    };
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  });
+}
+function inside(el,ev){const r=el.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;}
+const items=$$('#items .item'),bench=$('#bench');
+function syncBench(){const s=items.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent.trim());
+  $('#benchList').textContent=s.length?s.join('  ·  '):'kosong, seret perlengkapan ke sini';}
+items.forEach(b=>{
+  b.addEventListener('click',()=>{if(suppress)return;tone(440,0,.06,'square',.06);
+    b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');syncBench();});
+  dragify(b,{move:ev=>bench.classList.toggle('over',inside(bench,ev)),
+    drop:ev=>{const on=inside(bench,ev);b.setAttribute('aria-pressed',on?'true':'false');if(on)sndPop();syncBench();},
+    end:()=>bench.classList.remove('over')});});
+$('#takeBtn').addEventListener('click',()=>{
+  const miss=items.filter(b=>b.dataset.ok==='1'&&b.getAttribute('aria-pressed')!=='true');
+  const wrong=items.filter(b=>b.dataset.ok==='0'&&b.getAttribute('aria-pressed')==='true');
+  if(wrong.length)return say(0,'Tidak diperlukan: '+wrong.map(b=>b.textContent).join(', ')+'. Lepas dari pilihan.','bad');
+  if(miss.length)return say(0,'Masih kurang '+miss.length+' perlengkapan. Kabel straight butuh kabel, konektor, alat jepit, dan alat uji.','bad');
+  say(0,'Lengkap. Kabel UTP, RJ45, crimping tool, dan LAN tester sudah di meja kerja.','ok');finish(0);});
+
+/* 2 */
+const SC=6,EX=460;
+const tk=$('#tick');for(let m=0;m<=60;m+=10){const x=EX-m*SC;el('line',{x1:x,y1:132,x2:x,y2:140},tk);const t=el('text',{x:x-6,y:152},tk);t.textContent=m;}
+function drawStrip(){
+  const len=+$('#strip').value,jx=EX-len*SC;$('#stripVal').textContent=len+' mm';
+  $('#jacket').setAttribute('width',jx-20);$('#blade').setAttribute('x1',jx);$('#blade').setAttribute('x2',jx);
+  const g=$('#stripWires');g.innerHTML='';
+  for(let p=0;p<4;p++){const cy=62+p*20;
+    [0,1].forEach(k=>{const w=W[p*2+k];let d='';
+      for(let x=jx;x<=EX;x+=6){const y=cy+Math.sin((x-jx)/9+k*Math.PI)*5;d+=(x===jx?'M':'L')+x+' '+y.toFixed(1);}
+      if(len>0)wire(g,d,w,7.5,5.5);});}
+}
+const _ds=drawStrip;
+drawStrip=function(){_ds();const jx=EX-(+$('#strip').value)*SC;$('#knob').setAttribute('cx',jx);};
+$('#strip').addEventListener('input',drawStrip);drawStrip();
+const sv=$('#svgStrip');let dragS=false;
+function stripFromEvent(e){const r=sv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*600;
+  const len=Math.max(0,Math.min(60,Math.round((EX-x)/SC)));
+  if(Math.floor(len/10)!==Math.floor(+$('#strip').value/10))tone(300+len*8,0,.06,'square',.05);
+  $('#strip').value=len;drawStrip();}
+sv.addEventListener('pointerdown',e=>{dragS=true;sv.setPointerCapture(e.pointerId);stripFromEvent(e);});
+sv.addEventListener('pointermove',e=>{if(dragS)stripFromEvent(e);});
+sv.addEventListener('pointerup',()=>dragS=false);
+$('#stripBtn').addEventListener('click',()=>{const l=+$('#strip').value;
+  if(l===0)return say(1,'Geser dulu untuk menentukan panjang kupasan.','bad');
+  if(l<20)return say(1,l+' mm terlalu pendek: kawat tidak cukup panjang untuk disusun dan dimasukkan. Coba lagi.','bad');
+  if(l>30)return say(1,l+' mm terlalu panjang: bagian kawat tanpa selubung dalam plug membuat kabel rawan sinyal bocor dan mudah lepas.','bad');
+  say(1,'Pas, '+l+' mm. Selubung terkupas rapi, kawat tembaga tidak tergores.','ok');finish(1);});
+
+/* 3 */
+const order=[5,2,7,0,4,1,6,3];let placed=[];
+const arr=$('#svgArr'),tray=$('#tray');
+function drawArr(){
+  arr.innerHTML='';
+  el('rect',{x:20,y:40,width:150,height:96,rx:8,fill:'#bfd3e6',stroke:'#475569','stroke-width':2},arr);
+  for(let i=0;i<8;i++){const y=50+i*11.5;
+    const t=el('text',{x:512,y:y+4},arr);t.textContent='pin '+(i+1);
+    if(i<placed.length){const w=W[placed[i]];const g=el('g',{},arr);wire(g,'M170 '+y+' H500',w,10,8);const n=el('text',{x:556,y:y+4},arr);n.textContent='';}
+    else el('path',{d:'M170 '+y+' H500',stroke:'#a8a29e','stroke-dasharray':'3 4',fill:'none'},arr);}
+}
+function slotAt(ev){const r=arr.getBoundingClientRect();if(!inside(arr,ev))return -1;
+  const y=(ev.clientY-r.top)/r.height*170;return Math.max(0,Math.min(7,Math.round((y-50)/11.5)));}
+function slotHL(ev){const o=$('#hl',arr);if(o)o.remove();if(!ev)return;const s=slotAt(ev);if(s<0)return;
+  el('rect',{id:'hl',x:170,y:50+s*11.5-6,width:330,height:12,rx:3,fill:'#fef3c7',stroke:'#b45309','stroke-width':1.5,opacity:.85},arr);}
+function drawTray(){
+  tray.innerHTML='';
+  order.forEach(k=>{const w=W[k],b=document.createElement('button');b.type='button';b.className='wb';b.disabled=placed.includes(k);
+    b.innerHTML='<span class="sw" style="background:'+(w.s?'repeating-linear-gradient(90deg,#fff 0 5px,'+w.c+' 5px 10px)':w.c)+'"></span>'+w.n;
+    b.addEventListener('click',()=>{if(!suppress)pick(k,b);});
+    dragify(b,{move:slotHL,end:()=>slotHL(null),drop:ev=>{const s=slotAt(ev);if(s<0)return;
+      if(s!==placed.length){say(2,'Isi slot berurutan: sekarang giliran pin '+(placed.length+1)+'.','bad');return;}pick(k,b);}});
+    tray.appendChild(b);});
+}
+function pick(k,b){const nx=placed.length;
+  if(k!==nx){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return say(2,'Belum tepat: periksa tabel T568B untuk pin '+(nx+1)+'.','bad');}
+  placed.push(k);drawArr();drawTray();
+  if(placed.length===8){say(2,'8 kawat tersusun sesuai T568B dan rapat berdampingan. Tarik lurus dengan jari.','ok');finish(2);}
+  else say(2,'Pin '+placed.length+' terpasang: '+W[k].n+'. Lanjut pin '+(placed.length+1)+'.','ok');}
+$('#arrReset').addEventListener('click',()=>{placed=[];drawArr();drawTray();say(2,'');$('.next',panels[2]).disabled=max<3;});
+$('#hintBtn').addEventListener('click',()=>{if(placed.length>=8)return;hints++;hud();
+  const k=placed.length;const b=$$('.wb',tray)[order.indexOf(k)];b.classList.add('hint');setTimeout(()=>b.classList.remove('hint'),2200);
+  tone(784,0,.12,'sine',.1);say(2,'Petunjuk: kawat berkedip adalah untuk pin '+(k+1)+'.');});
+drawArr();drawTray();
+
+/* 4 */
+const ins=$('#svgIns');let cut=false;
+const tips=[26,10,30,4,22,14,28,18];
+function drawIns(){
+  const t=+$('#push').value,tx=40+5.05*t;ins.innerHTML='';
+  const g=el('g',{transform:'translate('+tx+' 0)'},ins);
+  el('rect',{x:-420,y:62,width:320,height:74,rx:6,fill:'#bfd3e6',stroke:'#475569','stroke-width':2},g);
+  for(let i=0;i<8;i++){const y=71+i*8,e=cut?0:tips[i];wire(g,'M-100 '+y+' H'+e,W[i],8,6);}
+  el('rect',{x:340,y:50,width:210,height:100,rx:8,fill:'rgba(148,163,184,.28)',stroke:'#64748b','stroke-width':2},ins);
+  const a=el('text',{x:344,y:170},ins);a.textContent='plug RJ45 (dinding ujung di sini →)';
+  el('line',{x1:550,y1:50,x2:550,y2:150,stroke:'#b45309','stroke-width':3},ins);
+}
+$('#cutBtn').addEventListener('click',()=>{if(cut)return;cut=true;tone(1400,0,.05,'square',.1);tone(900,.06,.08,'square',.1);$('#push').disabled=false;drawIns();say(3,'Terpotong rata dengan cutter crimper, sisa kawat ± 12 mm. Sekarang dorong kabel ke RJ45.','ok');});
+$('#push').addEventListener('input',()=>{drawIns();const t=+$('#push').value;
+  if(t>=98){say(3,'Kawat 1 sampai 8 menyentuh ujung plug dan selubung ikut masuk ke dalam. Siap dijepit.','ok');finish(3);}
+  else say(3,t>0?'Dorong lagi sampai kawat mentok di ujung plug.':'');});
+drawIns();
+let dragI=false;
+function insFromEvent(e){if(!cut){say(3,'Potong rata dulu dengan tombol ✂ sebelum memasukkan kabel.');return;}
+  const r=ins.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*600;
+  const t=Math.max(0,Math.min(100,Math.round((x-40)/5.05)));$('#push').value=t;$('#push').dispatchEvent(new Event('input'));}
+ins.addEventListener('pointerdown',e=>{dragI=true;ins.setPointerCapture(e.pointerId);insFromEvent(e);});
+ins.addEventListener('pointermove',e=>{if(dragI)insFromEvent(e);});
+ins.addEventListener('pointerup',()=>dragI=false);
+
+/* 5 */
+const pins=$('#pins');for(let i=0;i<8;i++)el('rect',{x:190+i*26,y:78,width:12,height:12,fill:'#c8962b',stroke:'#78350f',class:'pin'},pins);
+let crimped=false;
+function doCrimp(){if(crimped)return;crimped=true;
+  $('#jaw').style.transform='translateY(34px)';tone(900,0,.05,'square',.15);tone(300,.03,.15,'square',.12);
+  $$('.pin').forEach(p=>p.setAttribute('y',90));
+  setTimeout(()=>{$('#clickTxt').setAttribute('opacity',1);$('#jaw').style.transform='translateY(0)';},550);
+  say(4,'Klik! Delapan pin menembus kawat dan penahan selubung terjepit. Ujung B dikerjakan dengan cara dan urutan T568B yang sama (pada simulasi ini ujung B diselesaikan otomatis).','ok');
+  $('#crimpBtn').disabled=true;finish(4);}
+let hp=0,ht=null;
+function holdStart(){if(crimped||ht)return;hp=0;$('#jaw').style.transition='transform .08s';
+  ht=setInterval(()=>{hp+=4;$('#holdBar').style.width=hp+'%';$('#jaw').style.transform='translateY('+(34*hp/100)+'px)';
+    if(hp%20===0)tone(200+hp*4,0,.05,'square',.06);
+    if(hp>=100){holdEnd(true);}},40);}
+function holdEnd(done){if(!ht)return;clearInterval(ht);ht=null;$('#jaw').style.transition='transform .5s';
+  if(done){doCrimp();}
+  else if(!crimped){$('#jaw').style.transform='translateY(0)';$('#holdBar').style.width='0';hp=0;say(4,'Terlalu cepat dilepas. Tahan sampai bar penuh dan terdengar klik.');}}
+const cb=$('#crimpBtn');
+cb.addEventListener('pointerdown',e=>{e.preventDefault();holdStart();});
+['pointerup','pointerleave','pointercancel'].forEach(n=>cb.addEventListener(n,()=>holdEnd(false)));
+cb.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();holdStart();}});
+cb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')holdEnd(false);});
+
+/* 6 */
+const ledM=$('#ledM'),ledR=$('#ledR');let plugged=false,powered=false,fault=false,timer=null,idx=0;
+function buildLeds(){[ledM,ledR].forEach(c=>{c.innerHTML='';for(let i=1;i<=8;i++){const d=document.createElement('div');d.className='led';d.innerHTML='<i></i><b>'+i+'</b>';c.appendChild(d);}});}
+function lamp(i){$$('.led',ledM).forEach((d,k)=>d.classList.toggle('on',k===i));$$('.led',ledR).forEach((d,k)=>d.classList.toggle('on',k===i));}
+function initTest(){if(!ledM.children.length)buildLeds();}
+function stop(){clearInterval(timer);timer=null;lamp(-1);$('#result').classList.remove('show');}
+let ac=null,muted=false;
+function tone(f,t0,d,type,v){if(muted)return;try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t0;
+  o.type=type;o.frequency.setValueAtTime(f,s);g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(v,s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,s+d);
+  o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+d+0.05);}catch(e){}}
+function sndTick(i){tone(520+i*40,0,0.09,'sine',0.08);}
+function sndOk(){[523,659,784,1047].forEach((f,k)=>tone(f,k*0.12,0.28,'triangle',0.18));}
+function sndFail(){tone(180,0,0.35,'sawtooth',0.16);tone(150,0.4,0.5,'sawtooth',0.16);}
+function run(){stop();idx=0;
+  timer=setInterval(()=>{
+    if(idx<8){
+      if(fault&&idx===3){lamp(-1);sndFail();$('#result').classList.remove('show');}
+      else{lamp(idx);sndTick(idx);}
+      idx++;
+    }else{
+      lamp(-1);
+      if(!fault){$('#result').classList.add('show');sndOk();
+        if(!won){won=true;max=6;hud();const s=mist===0&&hints===0?3:(mist+hints<=3?2:1);
+          $('#stars').textContent='★'.repeat(s)+'☆'.repeat(3-s);
+          $('#score').textContent='Skor '+Math.max(0,1000-mist*100-hints*150)+' / 1000  ·  salah '+mist+'  ·  petunjuk '+hints;confetti();}}
+      idx=0;
+    }
+  },550);}
+$('#muteBtn').addEventListener('click',()=>{muted=!muted;$('#muteBtn').textContent=muted?'🔇 Suara mati':'🔊 Suara nyala';});
+$('#plugBtn').addEventListener('click',()=>{plugged=true;$('#jackM').classList.add('plugged');$('#jackR').classList.add('plugged');
+  $('#plugBtn').disabled=true;$('#powerBtn').disabled=false;$('#testMsg').textContent='Kabel terpasang di Master dan Remote. Nyalakan tester.';$('#testMsg').className='msg ok';});
+$('#powerBtn').addEventListener('click',()=>{powered=!powered;$('#pwTxt').textContent=powered?'ON (mode AUTO)':'OFF';
+  $('#powerBtn').textContent=powered?'Matikan tester':'2. Nyalakan tester';$('#faultBtn').disabled=!powered;
+  if(powered){run();$('#testMsg').textContent='Lampu 1 sampai 8 menyala hijau bergantian di Master dan Remote. Amati urutannya.';$('#testMsg').className='msg ok';}
+  else{stop();$('#testMsg').textContent='Tester dimatikan.';$('#testMsg').className='msg';}});
+$('#faultBtn').addEventListener('click',()=>{fault=!fault;$('#faultBtn').textContent=fault?'Kembali ke kabel normal':'Demo kabel putus (pin 4)';
+  $('#testMsg').textContent=fault?'Demo: lampu 4 tidak menyala di kedua unit = kawat pin 4 putus atau tidak tersentuh pin RJ45. Perbaiki dengan memotong dan crimp ulang.':'Kabel normal: semua lampu menyala berurutan.';
+  $('#testMsg').className='msg '+(fault?'bad':'ok');run();});
+$('#again').addEventListener('click',()=>{
+  stop();plugged=powered=fault=false;$('#pwTxt').textContent='OFF';$('#plugBtn').disabled=false;$('#powerBtn').disabled=true;$('#powerBtn').textContent='2. Nyalakan tester';
+  $('#faultBtn').disabled=true;$('#faultBtn').textContent='Demo kabel putus (pin 4)';$('#jackM').classList.remove('plugged');$('#jackR').classList.remove('plugged');
+  $('#testMsg').textContent='';$('#testMsg').className='msg';
+  items.forEach(b=>b.setAttribute('aria-pressed','false'));syncBench();$('#strip').value=0;drawStrip();placed=[];drawArr();drawTray();
+  cut=false;$('#push').value=0;$('#push').disabled=true;drawIns();crimped=false;$('#crimpBtn').disabled=false;$('#clickTxt').setAttribute('opacity',0);
+  $$('.pin').forEach(p=>p.setAttribute('y',78));
+  $$('.msg').forEach(m=>{if(m.id!=='testMsg'){m.textContent='';m.className='msg';}});
+  $('#holdBar').style.width='0';$('#jaw').style.transform='translateY(0)';
+  $$('.next').forEach(b=>b.disabled=true);mist=0;hints=0;won=false;max=0;hud();show(0);});
+show(0);
+})();
+</script>
+</body>
+</html>
